@@ -1,8 +1,10 @@
 # Giám sát mũ bảo hộ và áo phản quang trên RV1106
 
+🏆 **Giải Nhì, Edge AI Design Challenge 2026** (Khoa Điện – Điện tử, Trường Đại học Công nghệ Kỹ thuật TP. Hồ Chí Minh)
+
 Thiết bị đặt ở lối vào công trường, tự phát hiện người **không đội mũ bảo hộ** hoặc **không mặc áo phản quang** và nhắc ngay tại chỗ bằng đèn và giọng nói. Toàn bộ suy luận chạy trên board Luckfox Pico Max (Rockchip RV1106, 1 nhân CPU, NPU 1 TOPS), không cần mạng.
 
-> **English summary.** Real-time PPE (helmet / hi-vis vest) monitoring running fully on a Luckfox Pico Max (RV1106, single Cortex-A7, 1 TOPS NPU). YOLO26n INT8 at 512×288, 30 FPS end to end, 0.578 W, 13 MB RAM. Includes the C++ application, trained model (ONNX + RKNN), training/quantization scripts, web dashboard and an evidence server. Quick start: `./setup.sh && ./ppe_app/build.sh && ./ppe_app/deploy.sh restart`. Docs and code comments are in Vietnamese. License: AGPL-3.0.
+> **English summary.** Second Prize, Edge AI Design Challenge 2026 (HCM-UTE). Real-time PPE (helmet / hi-vis vest) monitoring running fully on a Luckfox Pico Max (RV1106, single Cortex-A7, 1 TOPS NPU). YOLO26n INT8 at 512×288, 30 FPS end to end, 0.578 W, 13 MB RAM. Includes the C++ application, trained model (ONNX + RKNN), training/quantization scripts, web dashboard and an evidence server. Quick start: `./setup.sh && ./ppe_app/build.sh && ./ppe_app/deploy.sh restart`. Docs and code comments are in Vietnamese. License: AGPL-3.0.
 
 | Thiết bị | Dashboard do board phục vụ |
 |---|---|
@@ -155,4 +157,4 @@ Mã nguồn và model phát hành theo [GNU AGPL-3.0](LICENSE), kèm quyền b�
 
 Chi tiết và danh sách thành phần bên thứ ba: [THIRD_PARTY.md](THIRD_PARTY.md).
 
-Dự án được thực hiện cho cuộc thi Edge AI Design Challenge 2026, Khoa Điện – Điện tử, Trường Đại học Công nghệ Kỹ thuật TP. Hồ Chí Minh.
+Dự án đạt giải Nhì cuộc thi Edge AI Design Challenge 2026, Khoa Điện – Điện tử, Trường Đại học Công nghệ Kỹ thuật TP. Hồ Chí Minh.
