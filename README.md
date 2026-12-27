@@ -42,7 +42,7 @@ flowchart LR
 
 - Board **Luckfox Pico Max** (RV1106G3), firmware Buildroot của Luckfox (đã thử với bản `Luckfox_Pico_Pro_Max_Flash_250607`), camera **SC3336**.
 - Máy tính Linux x86-64 có `git`, `curl`, `cmake`, `make`, `adb`.
-- Tùy chọn: LED, nút nhấn, DFPlayer Mini và loa. Cách đấu: [docs/phan_cung.md](docs/phan_cung.md). Chưa có linh kiện vẫn chạy được, xem trên dashboard.
+- Tùy chọn: LED, nút nhấn, DFPlayer Mini và loa. Sơ đồ đấu dây: [docs/phan_cung.md](docs/phan_cung.md). Chưa có linh kiện vẫn chạy được, xem trên dashboard.
 
 ## Chạy nhanh
 

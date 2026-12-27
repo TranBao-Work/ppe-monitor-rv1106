@@ -2,6 +2,8 @@
 
 Toàn bộ dây nằm ở **cạnh phải** của Luckfox Pico Max (pin 21–40). Nhìn từ trên, cổng USB-C hướng lên, pin 40 ở trên cùng. Sơ đồ chân chính thức: [wiki Luckfox](https://wiki.luckfox.com/Luckfox-Pico-Pro-Max/).
 
+![Sơ đồ đấu dây LED, nút nhấn, DFPlayer và loa](images/so_do_day.svg)
+
 | Chức năng | Pin | Tên chân | GPIO | Cách nối |
 |---|---|---|---|---|
 | LED đỏ, đang có vi phạm | 25 | GPIO2_A1 | 65 | Pin 25 → 330 Ω → LED (+), LED (−) → GND |
