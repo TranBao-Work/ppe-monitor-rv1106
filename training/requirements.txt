@@ -1,0 +1,8 @@
+# Huấn luyện + xuất ONNX: Python 3.10. rknn-toolkit2 chỉ có cho Linux.
+ultralytics
+onnx==1.16.1          # rknn-toolkit2 2.3.2 cần onnx.mapping, bản mới hơn đã bỏ
+onnxruntime
+onnxslim
+opencv-python
+pyyaml
+rknn-toolkit2==2.3.2

@@ -1,0 +1,33 @@
+# Tải bằng setup.sh, có giấy phép riêng
+/third_party/
+# Kết quả biên dịch, huấn luyện
+build/
+runs/
+__pycache__/
+*.pt
+training/*.txt
+!training/requirements.txt
+calib_letterbox/
+snapshot/
+# Ảnh và dữ liệu cá nhân: không bao giờ đưa lên git
+/data/
+/server/data/
+# Âm thanh tạo bằng sound/make_sounds.sh
+/sound/mp3/
+.venv/
+.vscode/
+# Chặn mọi ảnh, video để không lỡ đưa mặt người lên; chỉ cho phép đúng hai ảnh đã duyệt
+*.[jJ][pP][gG]
+*.[jJ][pP][eE][gG]
+*.[pP][nN][gG]
+*.[wW][eE][bB][pP]
+*.[hH][eE][iI][cC]
+*.[bB][mM][pP]
+*.[gG][iI][fF]
+*.[mM][pP]4
+*.[mM][oO][vV]
+*.[aA][vV][iI]
+*.[mM][kK][vV]
+*.[zZ][iI][pP]
+!/docs/images/dashboard.png
+!/docs/images/thiet_bi.jpg

@@ -1,0 +1,400 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PPE Monitor</title>
+<style>
+:root {
+  color-scheme: light;
+  --surface-0: #f4f3f0; --surface-1: #fcfcfb; --border: #e3e2de;
+  --text-primary: #0b0b0b; --text-secondary: #52514e; --text-muted: #8a8984;
+  --grid: #ecebe7; --series-1: #2a78d6; --series-2: #eb6834;
+  --good: #0ca30c; --critical: #d03b3b; --good-bg: #e7f6e7; --critical-bg: #fbe9e9;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --surface-0: #121211; --surface-1: #1a1a19; --border: #2e2e2c;
+    --text-primary: #f0efec; --text-secondary: #c3c2b7; --text-muted: #8f8e86;
+    --grid: #2a2a28; --series-1: #3987e5; --series-2: #d95926;
+    --good-bg: #13301a; --critical-bg: #3a1716;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --surface-0: #121211; --surface-1: #1a1a19; --border: #2e2e2c;
+  --text-primary: #f0efec; --text-secondary: #c3c2b7; --text-muted: #8f8e86;
+  --grid: #2a2a28; --series-1: #3987e5; --series-2: #d95926;
+  --good-bg: #13301a; --critical-bg: #3a1716;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--surface-0); color: var(--text-primary);
+  font: 14px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+header { display: flex; align-items: center; gap: 12px; padding: 12px 16px; flex-wrap: wrap;
+  border-bottom: 1px solid var(--border); background: var(--surface-1); }
+header h1 { font-size: 17px; margin: 0; font-weight: 650; }
+header .sub { color: var(--text-secondary); font-size: 13px; }
+header .spacer { flex: 1; }
+.conn { font-size: 13px; color: var(--text-secondary); display: flex; align-items: center; gap: 6px; }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--text-muted); }
+.dot.on { background: var(--good); }
+button.theme { background: none; border: 1px solid var(--border); color: var(--text-secondary);
+  border-radius: 6px; padding: 4px 10px; cursor: pointer; font: inherit; font-size: 13px; }
+main { padding: 16px; display: grid; gap: 16px; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  max-width: 1400px; margin: 0 auto; }
+@media (max-width: 900px) { main { grid-template-columns: minmax(0, 1fr); } }
+.card { background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px; padding: 14px; min-width: 0; }
+.card h2 { font-size: 13px; font-weight: 600; color: var(--text-secondary); margin: 0 0 10px;
+  text-transform: uppercase; letter-spacing: .04em; }
+.video { position: relative; aspect-ratio: 16 / 9; background: #000; border-radius: 8px; overflow: hidden; }
+.video img { width: 100%; height: 100%; object-fit: contain; display: block; image-rendering: auto; }
+.video .msg { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  color: #ccc; font-size: 14px; }
+.status { display: flex; align-items: center; gap: 14px; border-radius: 10px; padding: 14px 16px;
+  border: 1px solid var(--border); margin-bottom: 16px; }
+.status.ok { background: var(--good-bg); }
+.status.bad { background: var(--critical-bg); }
+.status .icon { width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center;
+  justify-content: center; color: #fff; font-size: 22px; font-weight: 700; flex: none; }
+.status.ok .icon { background: var(--good); }
+.status.bad .icon { background: var(--critical); }
+.status .title { font-size: 20px; font-weight: 700; }
+.status .detail { color: var(--text-secondary); font-size: 13px; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 10px; }
+.tile { border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; }
+.tile .label { color: var(--text-secondary); font-size: 12px; }
+.tile .value { font-size: 24px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.tile .unit { font-size: 13px; color: var(--text-secondary); font-weight: 500; margin-left: 2px; }
+.tile .hint { color: var(--text-muted); font-size: 11.5px; }
+.tile .value.mode { font-size: 19px; line-height: 36px; }
+.stack { display: grid; gap: 16px; align-content: start; }
+.bars { display: grid; gap: 7px; }
+.bar-row { display: grid; grid-template-columns: 118px 1fr 62px; align-items: center; gap: 8px; font-size: 13px; }
+.bar-row .name { color: var(--text-secondary); }
+.bar-row .track { height: 12px; }
+.bar-row .fill { height: 12px; background: var(--series-1); border-radius: 0 4px 4px 0; min-width: 2px;
+  transition: width .3s; }
+.bar-row .val { text-align: right; font-variant-numeric: tabular-nums; }
+.charts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+@media (max-width: 640px) { .charts { grid-template-columns: minmax(0, 1fr); } }
+.chart { position: relative; }
+.chart .head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
+.chart .head .t { font-weight: 600; font-size: 13px; }
+.chart .legend { display: flex; gap: 10px; font-size: 12px; color: var(--text-secondary); }
+.chart .legend i { display: inline-block; width: 10px; height: 3px; border-radius: 2px; vertical-align: middle; margin-right: 4px; }
+.chart svg { width: 100%; height: 130px; display: block; overflow: visible; }
+.chart .axis { fill: var(--text-muted); font-size: 10.5px; }
+.tip { position: absolute; pointer-events: none; background: var(--surface-1); border: 1px solid var(--border);
+  border-radius: 6px; padding: 5px 8px; font-size: 12px; white-space: nowrap; box-shadow: 0 2px 8px rgba(0,0,0,.12);
+  display: none; z-index: 2; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th, td { text-align: left; padding: 6px 4px; border-bottom: 1px solid var(--border); }
+th { color: var(--text-secondary); font-weight: 600; font-size: 12px; }
+td.num { font-variant-numeric: tabular-nums; }
+.badge { display: inline-flex; align-items: center; gap: 4px; padding: 1px 7px; border-radius: 10px; font-size: 12px;
+  background: var(--critical-bg); color: var(--text-primary); }
+.badge::before { content: "!"; font-weight: 800; color: var(--critical); }
+.muted { color: var(--text-muted); }
+footer { color: var(--text-muted); font-size: 12px; text-align: center; padding: 4px 16px 20px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Giám sát PPE công trường</h1>
+  <span class="sub">Luckfox Pico Max · RV1106 NPU · YOLO26n INT8</span>
+  <span class="spacer"></span>
+  <span class="conn"><span class="dot" id="conn-dot"></span><span id="conn-text">Đang kết nối…</span></span>
+  <button class="theme" id="theme-btn" type="button">Giao diện</button>
+</header>
+
+<main>
+  <div class="stack">
+    <div class="card">
+      <div class="status ok" id="status">
+        <div class="icon" id="status-icon">✓</div>
+        <div>
+          <div class="title" id="status-title">An toàn</div>
+          <div class="detail" id="status-detail">Chưa có dữ liệu</div>
+        </div>
+      </div>
+      <div class="video">
+        <img id="video" alt="Video trực tiếp từ camera, có vẽ khung phát hiện">
+        <div class="msg" id="video-msg">Đang mở video…</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Theo thời gian (60 giây gần nhất)</h2>
+      <div class="charts">
+        <div class="chart" id="ch-fps"></div>
+        <div class="chart" id="ch-lat"></div>
+        <div class="chart" id="ch-cpu"></div>
+        <div class="chart" id="ch-temp"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="stack">
+    <div class="card">
+      <h2>Hiệu năng trên thiết bị</h2>
+      <div class="tiles">
+        <div class="tile"><div class="label">Tốc độ</div><div class="value"><span id="v-fps">–</span><span class="unit">FPS</span></div><div class="hint" id="v-fpshint">phát hiện (luồng AI)</div></div>
+        <div class="tile"><div class="label">NPU / khung</div><div class="value"><span id="v-npu">–</span><span class="unit">ms</span></div><div class="hint" id="v-npuload">tải NPU –</div></div>
+        <div class="tile"><div class="label">Xử lý / khung</div><div class="value"><span id="v-total">–</span><span class="unit">ms</span></div><div class="hint" id="v-totalhint">không tính chờ camera</div></div>
+        <div class="tile"><div class="label">CPU hệ thống</div><div class="value"><span id="v-cpu">–</span><span class="unit">%</span></div><div class="hint" id="v-appcpu">ppe_app –</div></div>
+        <div class="tile"><div class="label">RAM ppe_app</div><div class="value"><span id="v-rss">–</span><span class="unit">MB</span></div><div class="hint" id="v-mem">trống –</div></div>
+        <div class="tile"><div class="label">Nhiệt độ SoC</div><div class="value"><span id="v-temp">–</span><span class="unit">°C</span></div><div class="hint">giảm xung ở 75 °C</div></div>
+        <div class="tile"><div class="label">Chế độ</div><div class="value mode" id="v-mode">–</div><div class="hint" id="v-modehint">–</div></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Thời gian từng bước (ms)</h2>
+      <div class="bars" id="stages"></div>
+    </div>
+
+    <div class="card">
+      <h2>Phát hiện trong khung hiện tại</h2>
+      <div class="tiles">
+        <div class="tile"><div class="label">Người</div><div class="value" id="d-person">–</div></div>
+        <div class="tile"><div class="label">Có mũ bảo hộ</div><div class="value" id="d-helmet">–</div></div>
+        <div class="tile"><div class="label">Không mũ</div><div class="value" id="d-no_helmet">–</div></div>
+        <div class="tile"><div class="label">Áo phản quang</div><div class="value" id="d-vest">–</div></div>
+      </div>
+    </div>
+
+    <div class="card" id="ev-card" style="display:none">
+      <h2>Bằng chứng gửi server</h2>
+      <div class="tiles">
+        <div class="tile"><div class="label">Qua vạch dù đã cảnh báo</div><div class="value" id="e-cap">–</div><div class="hint" id="e-cross">–</div></div>
+        <div class="tile"><div class="label">Đã gửi</div><div class="value" id="e-sent">–</div><div class="hint" id="e-kb">–</div></div>
+        <div class="tile"><div class="label">Đang chờ gửi</div><div class="value" id="e-queue">–</div><div class="hint" id="e-online">–</div></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Sự kiện vi phạm · tổng <span id="ev-total">0</span></h2>
+      <table>
+        <thead><tr><th>Lúc</th><th>Loại</th><th>Thời lượng</th></tr></thead>
+        <tbody id="events"><tr><td colspan="3" class="muted">Chưa có vi phạm</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+</main>
+<footer id="footer">–</footer>
+
+<script>
+const $ = id => document.getElementById(id);
+const HIST = 120;              // 120 mẫu × 0.5 s = 60 s
+const hist = { fps: [], npu: [], total: [], cpu: [], temp: [] };
+const STAGES = [['camera_wait', 'Chờ camera'], ['preprocess', 'Đổi màu'], ['npu', 'NPU'],
+                ['postprocess', 'Hậu xử lý'], ['draw', 'Vẽ box'], ['encode', 'Mã hóa']];
+
+// ---- giao diện sáng/tối ----
+(function () {
+  let t = null;
+  try { t = localStorage.getItem('ppe-theme'); } catch (e) {}
+  if (t) document.documentElement.dataset.theme = t;
+  $('theme-btn').onclick = () => {
+    const dark = getComputedStyle(document.documentElement).colorScheme.includes('dark');
+    const next = dark ? 'light' : 'dark';
+    document.documentElement.dataset.theme = next;
+    try { localStorage.setItem('ppe-theme', next); } catch (e) {}
+    drawAll();
+  };
+})();
+
+// ---- video MJPEG, tự kết nối lại ----
+// Luồng MJPEG bị cắt (board khởi động lại, tab ẩn lâu) thì Chrome không báo lỗi mà giữ khung cuối -> ảnh đứng.
+// Nên dựa vào /api/stats: board báo không còn ai xem video trong khi trang đang hiện -> mở lại luồng.
+let videoTimer = null, videoOpenedAt = 0, noViewer = 0;
+function openVideo() {
+  clearTimeout(videoTimer);
+  const img = $('video'), msg = $('video-msg');
+  msg.style.display = 'flex'; msg.textContent = 'Đang mở video…';
+  img.onload = () => { msg.style.display = 'none'; };
+  img.onerror = () => { msg.style.display = 'flex'; msg.textContent = 'Mất video, đang thử lại…';
+                        videoTimer = setTimeout(openVideo, 2000); };
+  img.src = '/stream.mjpg?t=' + Date.now();
+  videoOpenedAt = Date.now(); noViewer = 0;
+}
+// Tab ẩn: đóng luồng để board không phải mã hóa JPEG và gửi qua USB khi không ai xem
+function closeVideo() {
+  clearTimeout(videoTimer);
+  const img = $('video');
+  img.onload = img.onerror = null;
+  img.src = 'data:,';
+}
+function checkVideo(s) {
+  if (document.hidden || s.mjpeg_clients === undefined) return;
+  if (s.mjpeg_clients === 0 && Date.now() - videoOpenedAt > 3000) { if (++noViewer >= 2) openVideo(); }
+  else noViewer = 0;
+}
+document.addEventListener('visibilitychange', () => document.hidden ? closeVideo() : openVideo());
+openVideo();
+
+// ---- biểu đồ đường SVG: một trục y, tooltip khi rê chuột ----
+const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+function lineChart(el, title, unit, series, fixedMax) {
+  const W = 400, H = 130, L = 34, R = 6, T = 8, B = 18;
+  const n = Math.max(...series.map(s => s.data.length));
+  const legend = series.length > 1
+    ? '<div class="legend">' + series.map(s => `<span><i style="background:${css(s.color)}"></i>${s.name}</span>`).join('') + '</div>' : '';
+  const last = series.map(s => s.data.length ? s.data[s.data.length - 1] : null);
+  const headVal = series.length === 1 && last[0] != null ? `<span class="muted">${fmt(last[0])} ${unit}</span>` : legend;
+  if (!n) { el.innerHTML = `<div class="head"><span class="t">${title}</span></div><svg viewBox="0 0 ${W} ${H}"></svg>`; return; }
+  let max = fixedMax || 0;
+  series.forEach(s => s.data.forEach(v => { if (v > max) max = v; }));
+  max = niceMax(max);
+  const step = (W - L - R) / (HIST - 1);
+  const x = i => L + step * (HIST - n + i);  // mẫu mới nhất nằm ở mép phải
+  const y = v => T + (H - T - B) * (1 - v / max);
+  let svg = '';
+  for (let k = 0; k <= 2; k++) {
+    const v = max * k / 2, yy = y(v);
+    svg += `<line x1="${L}" x2="${W - R}" y1="${yy}" y2="${yy}" stroke="${css('--grid')}" stroke-width="1"/>`;
+    svg += `<text class="axis" x="${L - 5}" y="${yy + 3.5}" text-anchor="end">${fmt(v)}</text>`;
+  }
+  svg += `<text class="axis" x="${L}" y="${H - 3}">-60 s</text><text class="axis" x="${W - R}" y="${H - 3}" text-anchor="end">bây giờ</text>`;
+  series.forEach(s => {
+    const pts = s.data.map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' ');
+    svg += `<polyline points="${pts}" fill="none" stroke="${css(s.color)}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
+  });
+  svg += `<line class="cross" x1="0" x2="0" y1="${T}" y2="${H - B}" stroke="${css('--text-muted')}" stroke-width="1" visibility="hidden"/>`;
+  svg += series.map((s, k) => `<circle class="pt${k}" r="4" fill="${css(s.color)}" stroke="${css('--surface-1')}" stroke-width="2" visibility="hidden"/>`).join('');
+  svg += `<rect x="${L}" y="0" width="${W - L - R}" height="${H}" fill="transparent"/>`;
+  el.innerHTML = `<div class="head"><span class="t">${title}</span>${headVal}</div>
+    <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="${title}">${svg}</svg><div class="tip"></div>`;
+  const sv = el.querySelector('svg'), tip = el.querySelector('.tip'), cross = sv.querySelector('.cross');
+  sv.onmousemove = e => {
+    const r = sv.getBoundingClientRect(), px = (e.clientX - r.left) / r.width * W;
+    let i = Math.round((px - x(0)) / step);
+    i = Math.max(0, Math.min(n - 1, i));
+    const xx = x(i);
+    cross.setAttribute('x1', xx); cross.setAttribute('x2', xx); cross.setAttribute('visibility', 'visible');
+    series.forEach((s, k) => { const c = sv.querySelector('.pt' + k);
+      if (s.data[i] == null) return; c.setAttribute('cx', xx); c.setAttribute('cy', y(s.data[i])); c.setAttribute('visibility', 'visible'); });
+    const ago = ((n - 1 - i) * 0.5).toFixed(1);
+    tip.innerHTML = `<div class="muted">${ago} s trước</div>` + series.map(s => `${s.name}: <b>${fmt(s.data[i])}</b> ${unit}`).join('<br>');
+    tip.style.display = 'block';
+    const left = (xx / W) * r.width;
+    tip.style.left = Math.min(left + 10, r.width - tip.offsetWidth) + 'px';
+    tip.style.top = '24px';
+  };
+  sv.onmouseleave = () => { tip.style.display = 'none'; cross.setAttribute('visibility', 'hidden');
+    sv.querySelectorAll('circle').forEach(c => c.setAttribute('visibility', 'hidden')); };
+}
+function niceMax(v) { if (v <= 0) return 1; const p = Math.pow(10, Math.floor(Math.log10(v))); const m = v / p;
+  return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 3 ? 3 : m <= 5 ? 5 : 10) * p; }
+function fmt(v) { if (v == null || isNaN(v)) return '–'; return Math.abs(v) >= 100 ? v.toFixed(0) : v.toFixed(1); }
+
+function drawAll() {
+  lineChart($('ch-fps'), 'Tốc độ', 'FPS', [{ name: 'FPS', color: '--series-1', data: hist.fps }], 30);
+  lineChart($('ch-lat'), 'Độ trễ mỗi khung', 'ms', [{ name: 'NPU', color: '--series-1', data: hist.npu },
+                                                   { name: 'Toàn bộ xử lý', color: '--series-2', data: hist.total }]);
+  lineChart($('ch-cpu'), 'CPU hệ thống', '%', [{ name: 'CPU', color: '--series-1', data: hist.cpu }], 100);
+  lineChart($('ch-temp'), 'Nhiệt độ SoC', '°C', [{ name: 'Nhiệt độ', color: '--series-1', data: hist.temp }], 80);
+}
+
+// ---- cập nhật số liệu ----
+let lastUptime = -1, failCount = 0;
+function push(arr, v) { arr.push(v); if (arr.length > HIST) arr.shift(); }
+function evTime(startS, uptimeS) {
+  const d = new Date(Date.now() - (uptimeS - startS) * 1000);
+  return d.toLocaleTimeString('vi-VN', { hour12: false });
+}
+
+function render(s) {
+  const v = s.violation;
+  const st = $('status');
+  if (v.alarm) {
+    const what = [v.no_helmet && 'Không đội mũ bảo hộ', v.no_vest && 'Không mặc áo phản quang'].filter(Boolean).join(' · ') || 'Vi phạm';
+    st.className = 'status bad'; $('status-icon').textContent = '!';
+    $('status-title').textContent = 'VI PHẠM';
+    const VOICE_TEXT = { 1: 'yêu cầu đội mũ bảo hộ', 2: 'yêu cầu mặc áo phản quang', 3: 'yêu cầu đội mũ và mặc áo' };
+    const voice = v.voice && !v.muted && VOICE_TEXT[v.voice_track] ? ` · loa: "${VOICE_TEXT[v.voice_track]}"` : '';
+    $('status-detail').textContent = what + (v.voice ? (v.muted ? ' · loa đang tắt tạm' : voice) : ' · loa chưa kết nối');
+  } else {
+    st.className = 'status ok'; $('status-icon').textContent = '✓';
+    $('status-title').textContent = 'An toàn';
+    $('status-detail').textContent = s.detections.person ? `${s.detections.person} người, đủ bảo hộ`
+      : 'Không có người trong khung hình' + (s.mode === 'idle' ? ` · chế độ chờ ${fmt(s.idle_fps)} khung/giây` : '');
+  }
+  if (s.mode) {
+    const idle = s.mode === 'idle';
+    $('v-mode').textContent = s.idle_fps > 0 ? (idle ? 'Chờ' : 'Giám sát') : 'Luôn chạy';
+    $('v-modehint').textContent = s.idle_fps > 0
+      ? `chờ ${fmt(s.idle_pct)}% thời gian · ${s.wakeups} lần thức` : 'chế độ chờ đã tắt';
+  }
+  $('v-fps').textContent = fmt(s.fps);
+  $('v-npu').textContent = fmt(s.lat_ms.npu);
+  $('v-npuload').textContent = `tải NPU ${s.npu_load_pct}%`;
+  $('v-total').textContent = fmt(s.lat_ms.total);
+  const par = s.pipeline === 'parallel';
+  if (s.video_fps !== undefined) $('v-fpshint').textContent = `phát hiện · video ${fmt(s.video_fps)} FPS`;
+  $('v-totalhint').textContent = par ? 'luồng AI; vẽ + mã hóa song song' : 'không tính chờ camera';
+  $('v-cpu').textContent = fmt(s.cpu_pct);
+  $('v-appcpu').textContent = `ppe_app ${fmt(s.app_cpu_pct)}%`;
+  $('v-rss').textContent = fmt(s.app_rss_mb);
+  $('v-mem').textContent = `RAM trống ${fmt(s.mem_avail_mb)} / ${fmt(s.mem_total_mb)} MB`;
+  $('v-temp').textContent = fmt(s.temp_c);
+  ['person', 'helmet', 'no_helmet', 'vest'].forEach(k => $('d-' + k).textContent = s.detections[k]);
+
+  const maxStage = Math.max(...STAGES.map(([k]) => s.lat_ms[k] || 0), 1);
+  $('stages').title = par ? '∥ = chạy ở luồng hiển thị, song song với NPU' : '';
+  $('stages').innerHTML = STAGES.map(([k, name]) => {
+    const ms = s.lat_ms[k] || 0;
+    const label = k === 'preprocess' ? `${name} (${(s.preprocess || 'cpu').toUpperCase()})`
+      : (par && (k === 'draw' || k === 'encode')) ? `${name} ∥` : name;
+    return `<div class="bar-row"><span class="name">${label}</span><div class="track"><div class="fill" style="width:${(ms / maxStage * 100).toFixed(1)}%"></div></div><span class="val">${fmt(ms)} ms</span></div>`;
+  }).join('');
+
+  if (s.evidence && s.evidence.line) {
+    const e = s.evidence;
+    $('ev-card').style.display = '';
+    $('e-cap').textContent = e.captured;
+    $('e-cross').textContent = `${e.crossed} lượt đi vào · ${e.tracks} người`;
+    $('e-sent').textContent = e.sent;
+    $('e-kb').textContent = e.last_kb ? `${fmt(e.last_kb)} KB/ảnh, cắt ${fmt(e.crop_ms)} ms` : 'chưa có ảnh';
+    $('e-queue').textContent = e.queued;
+    $('e-online').textContent = !e.report ? 'chưa cấu hình server' : e.online ? 'server đang kết nối' : 'chưa kết nối server';
+  }
+  $('ev-total').textContent = s.events_total;
+  $('events').innerHTML = s.events.length ? s.events.map(e => {
+    const types = [e.no_helmet && 'Không mũ', e.no_vest && 'Không áo'].filter(Boolean).map(t => `<span class="badge">${t}</span>`).join(' ');
+    return `<tr><td class="num">${evTime(e.start_s, s.uptime_s)}</td><td>${types}</td><td class="num">${e.dur_s.toFixed(1)} s${e.open ? ' <span class="muted">(đang diễn ra)</span>' : ''}</td></tr>`;
+  }).join('') : '<tr><td colspan="3" class="muted">Chưa có vi phạm</td></tr>';
+
+  push(hist.fps, s.fps); push(hist.npu, s.lat_ms.npu); push(hist.total, s.lat_ms.total);
+  push(hist.cpu, s.cpu_pct); push(hist.temp, s.temp_c);
+  drawAll();
+  const m = s.model.split('/').pop();
+  $('footer').textContent = `Model ${m} · input ${s.input} · ngưỡng ${s.conf} · tiền xử lý ${(s.preprocess || 'cpu').toUpperCase()} · vẽ + mã hóa ${par ? 'song song (luồng riêng)' : 'nối tiếp'} · chạy ${Math.floor(s.uptime_s / 60)} phút ${Math.floor(s.uptime_s % 60)} giây · ${s.frames} khung xử lý${s.frames_skipped ? `, ${s.frames_skipped} khung bỏ qua khi chờ` : ''} · GPIO ${v.gpio ? 'bật' : 'tắt'} · loa ${v.voice ? `bật (${v.voice_plays} lần đọc)` : 'tắt'}`;
+}
+
+async function poll() {
+  try {
+    const r = await fetch('/api/stats', { cache: 'no-store' });
+    const s = await r.json();
+    if (s.uptime_s !== undefined) {
+      if (s.uptime_s < lastUptime) {  // app khởi động lại: xóa lịch sử, luồng video cũ đã chết
+        Object.values(hist).forEach(a => a.length = 0);
+        if (!document.hidden) openVideo();
+      }
+      lastUptime = s.uptime_s;
+      render(s);
+      checkVideo(s);
+    }
+    failCount = 0;
+    $('conn-dot').className = 'dot on'; $('conn-text').textContent = 'Đang nhận dữ liệu';
+  } catch (e) {
+    if (++failCount > 2) { $('conn-dot').className = 'dot'; $('conn-text').textContent = 'Mất kết nối với board'; }
+  }
+  setTimeout(poll, 500);
+}
+poll();
+drawAll();
+</script>
+</body>
+</html>

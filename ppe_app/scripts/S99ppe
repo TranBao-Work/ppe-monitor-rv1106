@@ -1,0 +1,34 @@
+#!/bin/sh
+# Tự chạy ppe_app khi cấp nguồn (thay cho rkipc). Gỡ: rm /etc/init.d/S99ppe
+# Tham số thêm cho ppe_app (ví dụ --gpio) đặt trong /root/ppe_app/args
+APP=/root/ppe_app
+
+case "$1" in
+    start)
+        [ -x $APP/ppe_app ] || exit 0
+        [ -f $APP/disabled ] && { echo "ppe_app: tắt tự chạy ($APP/disabled)"; exit 0; }
+        sh /oem/usr/bin/RkLunch-stop.sh >/dev/null 2>&1   # rkipc (S21appinit) đang giữ camera
+        # IP tĩnh cho cổng LAN để gửi ảnh bằng chứng về server (đặt trong $APP/eth_ip); không có mạng app vẫn chạy
+        [ -f $APP/eth_ip ] && ifconfig eth0 "$(cat $APP/eth_ip)" netmask 255.255.255.0 up
+        # Log mỗi lần khởi động lưu trên flash (giữ 20 lần gần nhất) để đánh giá sau khi mang board đi thử.
+        # /tmp/ppe_app.log trỏ tới log hiện tại. Đồng hồ board không đúng nên đánh số theo lần khởi động.
+        mkdir -p $APP/logs
+        n=$(( $(cat $APP/logs/boot_count 2>/dev/null || echo 0) + 1 ))
+        echo $n > $APP/logs/boot_count
+        log=$(printf '%s/logs/boot_%04d' $APP $n)
+        ls $APP/logs/boot_*.log 2>/dev/null | head -n -19 | while read f; do rm -f "$f" "${f%.log}.csv"; done
+        ln -sf $log.log /tmp/ppe_app.log
+        sync
+        cd $APP && LD_LIBRARY_PATH=$APP/lib:/oem/usr/lib:/oem/lib \
+            setsid ./ppe_app $(cat $APP/args 2>/dev/null) --csv $log.csv >$log.log 2>&1 </dev/null &
+        echo "ppe_app: đã khởi động"
+        ;;
+    stop)
+        # Không dừng mềm ppe_app: thoát app (giải phóng VI/VENC) từng làm board treo.
+        ;;
+    *)
+        echo "Usage: $0 {start|stop}"
+        exit 1
+        ;;
+esac
+exit 0
